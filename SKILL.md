@@ -133,7 +133,7 @@ docs/ddd/
 ### 2.2 数据库设计
 由领域模型推导（详见 `references/01-modeling.md`）：实体→表；属性→列；1:N 多在端加外键（`NOT NULL` 由多重性决定）；M:N 必须关联表；关联实体独立表；所有表加 `id`（无业务含义）、`tenant_id`、`created_at/created_by/last_updated_at/last_updated_by`；聚合根表加 `version`；命名查词汇表；逻辑外键可用虚拟外键；3NF 反向验证。泛化建表策略见 `references/03-tactical-patterns.md`。产物落入 `db.md`。
 
-### 2.3 战术模式实现（详见 `references/02`、`03`）
+### 2.3 战术模式实现（详见 `references/02-architecture-and-code.md`、`references/03-tactical-patterns.md`）
 | 主题 | 硬性要求 |
 |---|---|
 | 富领域模型 | 属性私有；只读属性无 setter；setter/构造器包级私有（`ENCAP-001`/`ENCAP-002`）；状态变更用表意方法（`cancel()`、`becomeRegular()`）；集合查询返回 `unmodifiableList/unmodifiableCollection`（`ENCAP-003`）；异常用 `BusinessException`（说明业务原因） |
@@ -146,7 +146,7 @@ docs/ddd/
 | 限定 | 「1 端 + 多端某属性」唯一确定记录才用；建模限定框 + `0..1`；落库唯一索引；落码 `Map<限定属性, 子对象>`，操作经聚合根 |
 | 泛化 | 先问要不要分类，再问要不要泛化：仅特性值不同→用特性值；特性种类不同→很可能泛化；规则/接口/实现有共性→先看策略模式。三实现：继承/接口/特性值；建表：每类一表/每子类一表/整个体系一表 + 主键共享与否，犹豫先用每类一表；仓库屏蔽建表差异；新父类是隐式概念须入统一语言 |
 | 应用服务 | 无状态编排：`XxxCommandService` 查聚合→调领域对象/领域服务→`save()`→Response DTO；`XxxQueryService` 经 `QueryDao` 直接 SQL 返回 DTO（不重建聚合）；`@Transactional`；不越层返回领域对象；按聚合/用例族拆分，依赖多时抽出职责协作者或上下文 record，不塞成上帝服务 |
-| 代码形状 | 方法/构造器有效代码行建议 ≤10、硬上限 20（`SHAPE-001`）；参数硬上限 4（`SHAPE-002`）；优先用领域值对象/上下文 record、方法对象、Builder/Draft、表单 record 收敛参数与步骤，不用可变参数/Map 袋子凑数或把规则挤出领域层（详见 `references/02`） |
+| 代码形状 | 方法/构造器有效代码行建议 ≤10、硬上限 20（`SHAPE-001`）；参数硬上限 4（`SHAPE-002`）；优先用领域值对象/上下文 record、方法对象、Builder/Draft、表单 record 收敛参数与步骤，不用可变参数/Map 袋子凑数或把规则挤出领域层（详见 `references/02-architecture-and-code.md`） |
 | 命名/包 | 一律查词汇表；领域服务按含义命名（如演示项目中的 `SchemeResolver`、`PricingEngine`、`AllocationEngine`），不要千篇一律 `XxxDomainService`；Repository 用 `save/findByXxx`，DAO 用 `insert/update/selectByXxx`；领域层方法签名不含应用层 DTO（`ARCH-003`）；单包主源码类文件 ≤9（`PKG-001`），超过时按聚合根/子域/用例族/协议/技术职责再分子包；跨包只暴露必要 public 入口，包级私有协作者与调用方同包 |
 | 基础设施 | 持久化/缓存/事件/发件箱/网关/存储→`adapter.driven`；入口/调度/MQ 触发→`adapter.driving`；启动/配置/装配/资源/迁移→`bootstrap`（单模块根包 `config`+`resources`）；`common` 零框架依赖；端口在 domain/application、由 `bootstrap` 注入实现；适配器/监听器无业务规则；不另建重叠的顶层 `infrastructure` 层 |
 
@@ -214,7 +214,7 @@ docs/ddd/
 | 跨上下文怎么集成？ | 数据同步或 API；同步或异步事件；转换只在防腐层 ACL | 性能、时效、一致性、复杂度 |
 | 创建用工厂还是 Assembler？ | 团队统一；领域逻辑封装彻底用 Builder/工厂，代码简洁用 Assembler | 领域层不能依赖应用层 DTO |
 | 改需求先做什么？ | 先改 `rules.md` 并补失败测试，再改模型、代码、库 | 闭环契约先于实现 |
-| 方法太长/参数太多怎么改？ | 领域内抽值对象/上下文 record 或方法对象；装配用 Builder/Draft；应用层拆协作者/用例族；Web 入参用表单 record；规则仍留在领域层 | 参数是否共同构成业务概念、步骤是否各有职责；见 `references/02`「代码形状规范（SHAPE-001 / SHAPE-002）」 |
+| 方法太长/参数太多怎么改？ | 领域内抽值对象/上下文 record 或方法对象；装配用 Builder/Draft；应用层拆协作者/用例族；Web 入参用表单 record；规则仍留在领域层 | 参数是否共同构成业务概念、步骤是否各有职责；见 `references/02-architecture-and-code.md`「代码形状规范（SHAPE-001 / SHAPE-002）」 |
 | 单包类太多怎么拆？ | 先看是否混了多个聚合根/子域/用例族/协议/技术职责：domain 按聚合根拆（聚合内可按内聚概念再分子包）、application 按命令/查询与用例族拆、adapter 按模块/协议再分 `form`/`support` 等 | 单包主源码类文件 ≤9（`PKG-001`）；不为凑数机械按类建包或打散内聚；拆包后保持分层依赖方向与最小 public 面 |
 | 注释写什么？ | 领域类型写明业务含义、关键不变式与「为什么」；方法注释按需优先覆盖聚合关键行为、领域服务与用例服务的重要方法，说明业务约束与拒绝原因；简单 DTO/record 不逐字段复述 | 注释解释「为什么/是什么业务概念」而非复述代码；类级注释覆盖领域类型与 Command/Query Service（`COMMENT-001`），方法级不搞全量机械注释 |
 | 领域事件如何保证不丢、如何切 MQ？ | 事件进入模型后抽取为领域层事件类型 + 发布端口；应用层业务事务内写事务性发件箱，提交后与定时中继投递（失败退避重试、租约回收、原子领取），成功后标记已发送；订阅方消费，消费端按 eventId 收件箱幂等；本地适配器用于单实例/开发，多副本/跨实例按配置切换 MQ 适配器与消费桥接（信封带稳定 eventId/事件类型） | 领域模型与用例不感知传输；after-commit 直接投递在宕机/MQ 异常时会丢事件；发件箱保证最终一致且不引入 XA/2PC；本地事件不能满足多副本 |
